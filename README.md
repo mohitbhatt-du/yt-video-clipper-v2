@@ -1,3 +1,7 @@
+# Updated
+* Updated to 2026 python libraries
+* No more attribute error
+  
 # YouTube Viral Clip Finder
 
 This tool automatically downloads a YouTube video, analyzes its transcript using AI to identify potentially viral short-form segments, and generates video clips for platforms like TikTok, YouTube Shorts, and Instagram Reels.
