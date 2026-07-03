@@ -1,13 +1,21 @@
+import sys
 import os
 import re
 import subprocess
 import time
 import logging
 import sys
+import youtube_transcript_api
+from youtube_transcript_api import YouTubeTranscriptApi
 from typing import List, Dict, Any, Optional, Tuple
 from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled, NoTranscriptFound
 
 import config # For DOWNLOAD_DIR etc.
+
+print("Python:", sys.executable)
+print("Module:", youtube_transcript_api.__file__)
+
+print("Methods:", [m for m in dir(YouTubeTranscriptApi) if "transcript" in m.lower()])
 
 logger = logging.getLogger(__name__)
 
@@ -171,7 +179,9 @@ def get_available_transcript_languages(video_id: str) -> Dict[str, List[Dict[str
     """Get a list of available languages for a video's transcripts."""
     results = {'manual': [], 'generated': [], 'translatable_to_en': []}
     try:
-        transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
+        # transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
+        api = YouTubeTranscriptApi()
+        transcript_list = api.list(video_id)
         for tx_info in transcript_list:
             lang_info = {
                 'language': tx_info.language,
@@ -275,7 +285,9 @@ def get_transcript_with_fallback(video_id: str) -> Tuple[Optional[List[Dict]], O
     # Priority 1: English (manual then generated)
     for lang_code in ['en', 'en-US', 'en-GB']:
         try:
-            transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
+            api = YouTubeTranscriptApi()
+            transcript_list = api.list(video_id)
+            # transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
             # Try manual first
             manual_en_transcript = next((t for t in transcript_list if t.language_code == lang_code and not t.is_generated), None)
             if manual_en_transcript:
@@ -351,8 +363,12 @@ def get_transcript_with_fallback(video_id: str) -> Tuple[Optional[List[Dict]], O
             if lang_info['language_code'] == 'en': continue # Already tried
             if lang_info['is_translatable']:
                 try:
+                    api = YouTubeTranscriptApi() #---here
+                    # transcript_list = api.list(video_id) 
                     logger.info(f"Trying manual transcript in {lang_info['language']} ({lang_info['language_code']}), will translate to English")
-                    transcript_obj = YouTubeTranscriptApi.list_transcripts(video_id).find_manually_created_transcript([lang_info['language_code']])
+                    transcript_obj = api.list(video_id).find_manually_created_transcript([lang_info['language_code']])
+                    
+                    # transcript_obj = YouTubeTranscriptApi.list_transcripts(video_id).find_manually_created_transcript([lang_info['language_code']])
                     translated_transcript_obj = transcript_obj.translate('en')
                     fetched_translated_data = translated_transcript_obj.fetch()
                     
@@ -375,8 +391,11 @@ def get_transcript_with_fallback(video_id: str) -> Tuple[Optional[List[Dict]], O
             if lang_info['language_code'].startswith('en'): continue # Already tried
             if lang_info['is_translatable']:
                 try:
+                    api = YouTubeTranscriptApi() #---here
                     logger.info(f"Trying auto-generated transcript in {lang_info['language']} ({lang_info['language_code']}), will translate to English")
-                    transcript_obj = YouTubeTranscriptApi.list_transcripts(video_id).find_generated_transcript([lang_info['language_code']])
+                    transcript_obj = api.list(video_id).find_generated_transcript([lang_info['language_code']])
+                    
+                    # transcript_obj = YouTubeTranscriptApi.list_transcripts(video_id).find_generated_transcript([lang_info['language_code']])
                     translated_transcript_obj = transcript_obj.translate('en')
                     fetched_translated_data = translated_transcript_obj.fetch()
 
